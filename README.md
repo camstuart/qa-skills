@@ -105,7 +105,7 @@ A focused run is rejected when uncommitted files exist outside its target; use
 /qa-review-plan openspec/changes/add-button/design.md --profile ui
 ```
 
-For a concrete one-concern → resume → resolve walkthrough, see
+For a concrete one-concern → resume → fix walkthrough, see
 [`skills/qa/references/example-run.md`](skills/qa/references/example-run.md).
 
 ## Enforcement — and turning it off
