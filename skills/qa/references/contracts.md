@@ -61,12 +61,12 @@ describe the fields):
 ### Field rules
 
 - `schemaVersion` is the integer `2`. Reject unknown versions; do not guess.
-- `target` follows the exact normalization algorithm below. A plan run targets
-  the reviewed document; a code run targets the reviewed directory.
+- `target` follows the target normalization rules below (the exact algorithm
+  is specified in `docs/SPEC.md`). A plan run targets the reviewed document;
+  a code run targets the reviewed directory.
 - `profiles` is the frozen, ordered list of active paradigm profiles for the
   run. It is a unique array of names from `qa/profiles.json`, sorted with the
-  ascending JavaScript code-unit comparator
-  `a < b ? -1 : a > b ? 1 : 0`. It never contains the token `always`. An empty
+  ascending code-unit sort (see `docs/SPEC.md`). It never contains the token `always`. An empty
   array means only `applies: [always]` concerns are selected.
 - `concerns` is the frozen, ordered list of selected concern slugs. Its slug
   set MUST exactly equal the keys of `perConcern`. Selection is defined in
@@ -149,9 +149,7 @@ Every concern requires non-empty unique `applies`:
 
 `scope` is a non-empty unique array; `exclude` is a unique array that may be
 empty. Patterns match project-relative forward-slash paths. `*` matches within
-one path segment and `**` matches zero or more complete segments. Absolute
-paths, backslashes, empty or `.` / `..` segments, partial `**`, `?`, character
-classes, and brace expansion are rejected. Excludes win.
+one path segment and `**` matches zero or more complete segments. Excludes win.
 
 ### Resolve active profiles
 
@@ -185,30 +183,7 @@ Gate evaluation recomputes the selected set from the run's frozen `profiles`
 and requires an exact ordered match with `run.concerns`. It does not require
 every concern file on disk to appear in every run.
 
-### Exact target normalization
-
-Use the host platform's path operations for resolution, then persist only the
-portable result:
-
-1. Compute `root` as the filesystem `realpath` of the project root.
-2. Reject an empty input or one containing a NUL byte. If the input is
-   absolute, use it as the candidate; otherwise resolve it against `root`
-   (never against the process working directory).
-3. Require the candidate to exist, then compute its filesystem `realpath`.
-   This resolves `.`/`..`, repeated/trailing separators, and every symlink.
-   A nonexistent target, broken symlink, or realpath failure is rejected; do
-   not create a run for it.
-4. Compute `relative = path.relative(root, resolvedTarget)`. Reject when
-   `relative` is absolute, equals `..`, or starts with `..` plus the host path
-   separator. Thus a symlink inside the project that resolves outside it is
-   rejected.
-5. Persist `.` when `relative` is empty; otherwise replace host separators in
-   `relative` with `/` and persist it with no leading `./` or trailing `/`.
-
-Consequently `src`, `./src`, and `src/` identify the same target. Absolute and
-symlinked inputs are accepted only when their resolved target is inside the
-real project root, and they persist as that target's canonical project-relative
-path.
+### Target normalization — `run-create` and the fingerprint commands normalize targets (realpath containment, `.`-relative, forward slashes; `src`, `./src`, and `src/` are the same target; symlinks resolving outside the project are rejected). The algorithm is specified in `docs/SPEC.md`. Pass user input through unchanged and use the helper's persisted result.
 
 ### Exact worktree fingerprint
 
@@ -218,28 +193,9 @@ phases invoke it for project root `.`. In a non-Git project it recursively hashe
 the filesystem and excludes generated `qa/reports`. The wrapper and
 `qa/gate.mjs` are both required gate installation files.
 
-Use literal Git pathspec magic for the normalized target. When `qa/reports` is
-inside that target, append exclusions for `qa/reports` and
-`qa/reports/**` to every command below. From the project root, capture these
-byte sequences:
-
-1. `git status --porcelain=v1 -z --untracked-files=all -- <pathspecs>`
-2. `git diff --cached --binary --no-ext-diff HEAD -- <pathspecs>`
-3. `git diff --binary --no-ext-diff -- <pathspecs>`
-4. NUL-delimited untracked paths from
-   `git ls-files --others --exclude-standard -z -- <pathspecs>`
-
-Sort untracked project-relative paths with the ascending JavaScript code-unit
-comparator. For each, capture its UTF-8 path, `lstat` mode rendered in octal,
-and either regular-file bytes or the symlink target bytes without following
-the symlink. Reject other untracked filesystem types.
-
-Hash deterministic frames in this order: porcelain status, cached binary diff,
-unstaged binary diff, then each sorted untracked path's path, mode, and
-file/symlink payload. A frame is a 4-byte unsigned big-endian label length, an
-8-byte unsigned big-endian payload length, the UTF-8 label, then the payload.
-Use the labels implemented by `gate.mjs` as part of schema v2 and prefix the
-lowercase SHA-256 digest with `sha256:`.
+The exact git capture and frame-encoding algorithm is implemented by
+`gate.mjs` and specified in `docs/SPEC.md`; agents never compute fingerprints
+by hand — always call `./qa/gate.sh fingerprint .`.
 
 For both phases, gate evaluation requires current full `HEAD` to equal
 `startingCommit` and recomputes the root `worktreeFingerprint`. A run therefore
@@ -348,8 +304,7 @@ git ls-files --others --exclude-standard -z --
 The first source is committed `base...HEAD`; the others are staged, unstaged,
 and untracked work. Run from the project root, parse NUL records without
 line-splitting, de-duplicate exact project-relative paths, and sort
-with the ascending JavaScript code-unit comparator
-`a < b ? -1 : a > b ? 1 : 0`. Do not use `git diff <base>`: it can omit or
+with the ascending code-unit sort (see `docs/SPEC.md`). Do not use `git diff <base>`: it can omit or
 conflate these layers. Keep deleted paths as candidates and inspect their
 deletion diff.
 
