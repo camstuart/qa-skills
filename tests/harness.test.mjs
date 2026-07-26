@@ -168,16 +168,19 @@ test("README documents activation and exact provider command spelling", () => {
   assert.match(readme, /failure-threshold/);
 });
 
-function runClaudeHook(t, { input, project, gateStatus = 0, gateStderr = "" }) {
-  const env = { ...process.env };
+function runClaudeHook(t, { input, project, gateStatus = 0, gateStderr = "", fingerprint = null, env: extraEnv = {} }) {
+  const env = { ...process.env, ...extraEnv };
   if (project !== undefined) {
     env.CLAUDE_PROJECT_DIR = project;
     if (gateStatus !== null) {
       mkdirSync(join(project, "qa"), { recursive: true });
       const gate = join(project, "qa", "gate.sh");
+      const fpCase = fingerprint === null
+        ? ""
+        : `if [ "$1" = "fingerprint" ]; then printf '%s' '${fingerprint}'; exit 0; fi\n`;
       writeFileSync(
         gate,
-        `#!/bin/bash\ncat >&2 <<'EOF'\n${gateStderr}EOF\nexit ${gateStatus}\n`,
+        `#!/bin/bash\n${fpCase}cat >&2 <<'EOF'\n${gateStderr}EOF\nexit ${gateStatus}\n`,
       );
       chmodSync(gate, 0o755);
     }
@@ -245,8 +248,76 @@ test("Claude Stop hook fails clearly for malformed input or missing project env"
   assert.match(missingEnv.stderr, /CLAUDE_PROJECT_DIR|configuration/i);
 });
 
+const FP = "sha256:" + "a".repeat(64);
+
+test("SessionStart adapter records a baseline and never blocks", (t) => {
+  const project = mkdtempSync(join(tmpdir(), "qa-baseline-"));
+  const tmp = mkdtempSync(join(tmpdir(), "qa-tmpdir-"));
+  t.after(() => { rmSync(project, { recursive: true, force: true }); rmSync(tmp, { recursive: true, force: true }); });
+  mkdirSync(join(project, "qa"), { recursive: true });
+  writeFileSync(join(project, "qa", "gate.sh"),
+    `#!/bin/bash\nif [ "$1" = "fingerprint" ]; then printf '%s' '${FP}'; exit 0; fi\nexit 2\n`);
+  chmodSync(join(project, "qa", "gate.sh"), 0o755);
+
+  const result = spawnSync("/bin/bash",
+    [join(root, "adapters", "claude-code-session-start.sh")],
+    { encoding: "utf8", input: '{"session_id":"sess-1"}\n',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: project, TMPDIR: tmp } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(join(tmp, "qa-gate-baseline-sess-1"), "utf8"), FP);
+
+  // No gate.sh in project → still exit 0, no baseline written
+  const bare = mkdtempSync(join(tmpdir(), "qa-baseline-bare-"));
+  t.after(() => rmSync(bare, { recursive: true, force: true }));
+  const noop = spawnSync("/bin/bash",
+    [join(root, "adapters", "claude-code-session-start.sh")],
+    { encoding: "utf8", input: '{"session_id":"sess-2"}\n',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: bare, TMPDIR: tmp } });
+  assert.equal(noop.status, 0);
+  assert.equal(existsSync(join(tmp, "qa-gate-baseline-sess-2")), false);
+});
+
+test("Stop hook skips the gate when the session changed nothing", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "qa-tmpdir-"));
+  const project = mkdtempSync(join(tmpdir(), "qa-skip-"));
+  t.after(() => { rmSync(project, { recursive: true, force: true }); rmSync(tmp, { recursive: true, force: true }); });
+  writeFileSync(join(tmp, "qa-gate-baseline-sess-1"), FP);
+  const unchanged = runClaudeHook(t, {
+    input: '{"stop_hook_active":false,"session_id":"sess-1"}\n',
+    project, gateStatus: 2, gateStderr: "actionable\n", fingerprint: FP,
+    env: { TMPDIR: tmp },
+  });
+  assert.equal(unchanged.status, 0, unchanged.stderr);
+});
+
+test("Stop hook runs the gate on changed fingerprint or missing baseline", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "qa-tmpdir-"));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  writeFileSync(join(tmp, "qa-gate-baseline-sess-1"), "sha256:" + "b".repeat(64));
+
+  for (const [name, sessionField] of [
+    ["changed", ',"session_id":"sess-1"'],   // baseline differs from FP
+    ["missing", ',"session_id":"sess-none"'], // no baseline file
+    ["absent", ""],                            // no session_id at all
+  ]) {
+    const project = mkdtempSync(join(tmpdir(), `qa-gate-${name}-`));
+    t.after(() => rmSync(project, { recursive: true, force: true }));
+    const result = runClaudeHook(t, {
+      input: `{"stop_hook_active":false${sessionField}}\n`,
+      project, gateStatus: 2, gateStderr: "actionable\n", fingerprint: FP,
+      env: { TMPDIR: tmp },
+    });
+    assert.equal(result.status, 2, `${name}: gate must run (fail open)`);
+    assert.equal(result.stderr, "actionable\n");
+  }
+});
+
 test("Claude hook manifest invokes the bundled adapter through plugin root", () => {
   const hooks = JSON.parse(read("hooks/hooks.json"));
+  const start = hooks.hooks.SessionStart[0].hooks[0];
+  assert.equal(start.type, "command");
+  assert.match(start.command, /\$\{CLAUDE_PLUGIN_ROOT\}\/adapters\/claude-code-session-start\.sh/);
+
   const stop = hooks.hooks.Stop[0].hooks[0];
   assert.equal(stop.type, "command");
   assert.match(stop.command, /\$\{CLAUDE_PLUGIN_ROOT\}\/adapters\/claude-code-stop-hook\.sh/);
