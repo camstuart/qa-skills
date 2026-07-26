@@ -326,7 +326,7 @@ test("Claude hook manifest invokes the bundled adapter through plugin root", () 
   assert.match(adapter, /exec bash qa\/gate\.sh code$/m);
 });
 
-test("Pi extension uses current lifecycle and separates actionable failures", () => {
+test("Pi extension gates only on change and separates actionable failures", () => {
   const source = read("extensions/qa-gate.ts");
   assert.match(
     source,
@@ -336,17 +336,20 @@ test("Pi extension uses current lifecycle and separates actionable failures", ()
   assert.match(source, /pi\.on\("agent_settled"/);
   assert.match(source, /join\(ctx\.cwd,\s*"qa",\s*"gate\.sh"\)/);
   assert.match(source, /existsSync\(gate\)/);
+  assert.match(source, /\[gate, "fingerprint", "\."\]/);
+  assert.match(source, /fingerprint !== null && fingerprint === lastFingerprint/);
+  assert.match(source, /\[gate, "code"\]/);
   assert.match(source, /status === 0/);
   assert.match(source, /status === 2/);
   assert.match(source, /MAX_NUDGES\s*=\s*2/);
   assert.match(source, /nudges\s*>=\s*MAX_NUDGES/);
-  assert.match(source, /if \(result\.status === 0\) \{\s*nudges = 0;\s*return;\s*\}/);
+  assert.match(source, /if \(result\.status === 0\) \{\s*nudges = 0;/);
   assert.ok(
-    source.indexOf("spawnSync") < source.indexOf("nudges >= MAX_NUDGES"),
+    source.indexOf('[gate, "code"]') < source.indexOf("nudges >= MAX_NUDGES"),
     "the gate must still run after the reminder cap",
   );
-  assert.match(source, /qa-report/);
-  assert.match(source, /\[gate, "code"\]/);
+  assert.match(source, /qa-review-code/);
+  assert.doesNotMatch(source, /qa-report/);
   assert.match(source, /deliverAs:\s*"followUp"/);
   assert.match(source, /ctx\.ui\.notify\(\s*`[\s\S]*?`,\s*"error",?\s*\)/);
 });
