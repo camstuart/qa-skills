@@ -1,6 +1,6 @@
 ---
 name: qa
-description: Use when asked to set up project QA concerns, audit code or a plan against project conventions, resume or inspect a QA run, resolve QA findings, or create a concern, including qa-init, qa-report, qa-review, qa-status, qa-resolve, and qa-create-concern requests.
+description: Use when asked to set up project QA concerns, audit code or a plan against project conventions, resume or inspect a QA run, resolve QA findings, or create a concern, including qa-init, qa-review-code, qa-review-plan, qa-status, qa-fix, and qa-create-concern requests.
 ---
 
 # QA
@@ -13,10 +13,10 @@ Review one project-owned concern at a time. Concerns cover two phases:
 | Command-shaped request | Summary | Load |
 |---|---|---|
 | `qa-init` | Set up project concerns | `references/init.md`, `references/tool-outcomes.md`, `references/catalogue.md` |
-| `qa-report <directory> [concern\|next\|all] [--profile <names>] [--diff <base>] [--run <run-directory>]` | Review code or a diff | `references/report.md`, `references/contracts.md`, `references/tool-outcomes.md` |
-| `qa-review <plan-file> [concern\|next\|all] [--profile <names>] [--run <run-directory>]` | Review a spec, design, or plan | `references/review.md`, `references/contracts.md`, `references/tool-outcomes.md` |
+| `qa-review-code <directory> [concern\|next\|all] [--profile <names>] [--diff <base>] [--run <run-directory>]` | Review code or a diff | `references/review-code.md`, `references/contracts.md`, `references/tool-outcomes.md` |
+| `qa-review-plan <plan-file> [concern\|next\|all] [--profile <names>] [--run <run-directory>]` | Review a spec, design, or plan | `references/review-plan.md`, `references/contracts.md`, `references/tool-outcomes.md` |
 | `qa-status [run-directory]` | Inspect progress and the next concern | `references/status.md`, `references/contracts.md` |
-| `qa-resolve <run-directory>` | Fix findings from a completed run | `references/resolve.md`, `references/contracts.md`, `references/tool-outcomes.md` |
+| `qa-fix <run-directory>` | Fix findings from a completed run | `references/fix.md`, `references/contracts.md`, `references/tool-outcomes.md` |
 | `qa-create-concern [topic]` | Add or refine a project rule | `references/create-concern.md`, `references/tool-outcomes.md`, `references/catalogue.md` |
 
 Ask one focused question only when the target or intended mode is genuinely
@@ -46,7 +46,7 @@ walkthrough, see `references/example-run.md`.
   reviews may run in isolated parallel contexts, but one coordinator serializes
   every report and `run-transition` write.
 - If fresh isolation is unavailable, process one concern, persist state, then
-  stop and give the exact `qa-report` or `qa-review` command with `--run`.
+  stop and give the exact `qa-review-code` or `qa-review-plan` command with `--run`.
 - Classify tool outcomes exactly as defined in `references/tool-outcomes.md`.
 
 ## Shared concern contract

@@ -44,7 +44,7 @@ minimal concern to the full template later.
    placeholder. Explain how to calibrate it with:
 
 ```text
-qa-report <target> <slug>
+qa-review-code <target> <slug>
 ```
 
 A newly added concern affects only new runs. Never mutate a run's frozen

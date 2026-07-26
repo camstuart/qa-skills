@@ -1,4 +1,4 @@
-# Resolve mode
+# Fix mode
 
 Resolve an explicitly selected completed run. Work through failing reports one
 concern at a time, sequentially; fixes can overlap and MUST NOT race.

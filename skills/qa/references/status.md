@@ -40,15 +40,15 @@ report filenames.
 End with the exact run path and one exact recovery:
 
 - Running code run:
-  `qa-report <target> next [--profile <exact-profiles>] [--diff <exact-diff-base>] --run <run-directory>`
+  `qa-review-code <target> next [--profile <exact-profiles>] [--diff <exact-diff-base>] --run <run-directory>`
 - Running plan run:
-  `qa-review <target> next [--profile <exact-profiles>] --run <run-directory>`
+  `qa-review-plan <target> next [--profile <exact-profiles>] --run <run-directory>`
 - `error`: first state its stored cause and concrete prerequisite to fix, then
   use the matching resume command above.
-- Completed run with failures: `qa-resolve <run-directory>`.
+- Completed run with failures: `qa-fix <run-directory>`.
 - Completed run without failures: no recovery required; offer a new run only
   for changed content.
-- Aborted or identity-stale run: give a new `qa-report`/`qa-review` command
+- Aborted or identity-stale run: give a new `qa-review-code`/`qa-review-plan` command
   without `--run`.
 - Invalid contract: identify the exact field/file and say not to resume it;
   require explicit approval for repair or start a new run.

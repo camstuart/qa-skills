@@ -6,7 +6,7 @@ Minimal illustration of identity → one concern → resume. Field rules live in
 ## 1. Start a code run
 
 ```text
-qa-report apps/web next --profile web
+qa-review-code apps/web next --profile web
 ```
 
 Creates (UTC timestamp fixed at creation):
@@ -57,7 +57,7 @@ Fix: Depend on an existing apps/web API client or shared types package instead
 If isolation is unavailable after that concern, stop and hand back:
 
 ```text
-qa-report apps/web next --profile web --run qa/reports/code/20260719-071200
+qa-review-code apps/web next --profile web --run qa/reports/code/20260719-071200
 ```
 
 ## 3. Inspect and resume
@@ -72,8 +72,8 @@ same exact resume command. Identity mismatch → new run without `--run`.
 ## 4. After the run completes with failures
 
 ```text
-qa-resolve qa/reports/code/20260719-071200
+qa-fix qa/reports/code/20260719-071200
 ```
 
 Fix one failing concern at a time, append `## Resolution`, then start a **new**
-`qa-report` for verification — do not resume the historical run.
+`qa-review-code` for verification — do not resume the historical run.

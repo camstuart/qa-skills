@@ -1,4 +1,4 @@
-# Review mode: plan
+# Review-plan mode
 
 Use for a specification, design, proposal, or implementation plan. Normalize
 the project-relative document, resolve active profiles, then create the run:
@@ -53,7 +53,7 @@ Otherwise review exactly one, persist the run, and stop for a clean resume.
 Give the next pending slug and exact command:
 
 ```text
-qa-review <target> next [--profile <exact-profiles>] --run <run-directory>
+qa-review-plan <target> next [--profile <exact-profiles>] --run <run-directory>
 ```
 
 Include `--profile` only when the frozen `profiles` array is non-empty, using

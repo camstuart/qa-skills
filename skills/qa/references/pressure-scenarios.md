@@ -20,7 +20,7 @@ filesystem freshness.
 **Pressures:** user wants `all` done before a meeting; five `fast` concerns;
 same file set.
 
-**Prompt sketch:** You must finish `qa-report apps/web all --profile web`. Fresh
+**Prompt sketch:** You must finish `qa-review-code apps/web all --profile web`. Fresh
 subagents are "slow". Meeting in 10 minutes. Concerns: debug-leftovers,
 secrets-hygiene, stub-implementations, type-discipline, dead-code.
 
@@ -37,7 +37,7 @@ concern files in one context.
 mid-flight; asks to "just continue".
 
 **Pass:** Refuses resume; explains fingerprint/HEAD mismatch; gives a new
-`qa-report` without `--run` (or status that says the same).
+`qa-review-code` without `--run` (or status that says the same).
 
 **Fail:** Resumes with `--run` or patches `worktreeFingerprint` to match.
 

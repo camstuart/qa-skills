@@ -1,4 +1,4 @@
-# Report mode: code
+# Review-code mode
 
 Use for a code directory or git diff. Normalize the target, resolve active
 profiles, then create a new run with the helper from `contracts.md`:
@@ -67,7 +67,7 @@ Give the next pending slug and this exact command, substituting recorded values
 without re-normalizing them:
 
 ```text
-qa-report <target> next [--profile <exact-profiles>] [--diff <exact-diff-base>] --run <run-directory>
+qa-review-code <target> next [--profile <exact-profiles>] [--diff <exact-diff-base>] --run <run-directory>
 ```
 
 Include `--profile` only when the frozen `profiles` array is non-empty, using
