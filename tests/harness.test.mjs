@@ -343,7 +343,7 @@ test("Pi extension gates only on change and separates actionable failures", () =
   assert.match(source, /status === 2/);
   assert.match(source, /MAX_NUDGES\s*=\s*2/);
   assert.match(source, /nudges\s*>=\s*MAX_NUDGES/);
-  assert.match(source, /if \(result\.status === 0\) \{\s*nudges = 0;/);
+  assert.match(source, /if \(result\.status === 0\) \{\s*nudges = 0;\s*return;\s*\}/);
   assert.ok(
     source.indexOf('[gate, "code"]') < source.indexOf("nudges >= MAX_NUDGES"),
     "the gate must still run after the reminder cap",
