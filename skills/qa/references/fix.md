@@ -23,6 +23,13 @@ concern at a time, sequentially; fixes can overlap and MUST NOT race.
    and the observed result. Append atomically; do not alter frontmatter,
    findings, counts, or verdict.
 7. Finish that concern before opening the next failing report.
+8. After the last failing concern is resolved, offer — with one explicit user
+   confirmation, never automatically — to start the verification run using the
+   historical run's exact recorded target, frozen profiles, and diff base:
+   `qa-review-code <target> [--profile <exact-profiles>] [--diff <exact-diff-base>]`
+   (or `qa-review-plan <target> [--profile <exact-profiles>]` for a plan run).
+   Verification is always a new full run; a partial or single-concern run
+   cannot satisfy the gate.
 
 Resolution does not rewrite the historical verdict or `run.json`; those record
 the exact reviewed identity. Any source or plan edit makes the run historical.

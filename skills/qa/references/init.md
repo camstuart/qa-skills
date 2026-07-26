@@ -66,6 +66,10 @@ declined, use a documented fallback and record reduced confidence.
    Claude Stop hook and Pi reminders for this project; both enforce only the
    `code` phase. List the manual gate commands (`./qa/gate.sh code`, `plan`,
    and `all`) in the handoff, noting `plan` and `all` are manual/CI checks.
+   When any installed concern declares the plan phase, add one handoff line:
+   plan concerns are checked only when the user runs `qa-review-plan <spec>`
+   before implementing, or `./qa/gate.sh plan` manually — no hook enforces
+   them.
 
 ## Prove and hand off
 

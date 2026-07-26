@@ -77,3 +77,5 @@ qa-fix qa/reports/code/20260719-071200
 
 Fix one failing concern at a time, append `## Resolution`, then start a **new**
 `qa-review-code` for verification — do not resume the historical run.
+`qa-fix` offers this verification run itself when the last failure is
+resolved — accept it or run the command above.

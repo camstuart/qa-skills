@@ -7,6 +7,11 @@ profiles, then create a new run with the helper from `contracts.md`:
 ./qa/gate.sh run-create code <normalized-target> '<profiles-json>' [diff-base]
 ```
 
+When the project defines plan-phase concerns and `qa/reports/plan/` contains
+no completed run, include one non-blocking line in the final summary: "This
+project defines plan-phase concerns and no plan review is recorded; if this
+work followed a spec, run `qa-review-plan <spec>`." Never block or gate on it.
+
 The helper atomically freezes concern slugs and definitions, then captures HEAD,
 the root worktree fingerprint, and the resolved diff base. Reject `--diff`
 outside a Git worktree.
@@ -23,8 +28,9 @@ moved diff ref requires a new run.
   `--diff` is set). Persist the sorted unique array as `run.profiles`.
 - `run-create` freezes every selected concern slug in canonical order,
   regardless of selector. Unselected paradigm concerns are omitted.
-- No selector and `next` process the first effective pending concern. A named
-  slug processes only that pending concern and must be in the frozen list.
+- `next` processes the first effective pending concern; an omitted selector
+  behaves as `all`. A named slug processes only that pending concern and must
+  be in the frozen list.
   `all` requests every pending concern in frozen order. Selectors never remove,
   reorder, or skip concerns.
 - For `--diff`, preserve the exact base and build the committed + staged +

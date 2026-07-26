@@ -250,7 +250,10 @@ confirming its process crashed and no transition is running.
 - `next` processes the first effective pending concern.
 - A slug processes only that slug, which must be in the frozen list and
   effectively pending.
-- When omitted, use `next`. Never mark unselected concerns `skipped`.
+- When omitted, use `all`: review every pending concern, subject to the
+  isolation contract. Without fresh isolation this degrades to exactly the
+  `next` behavior — one concern, persist, hand back the resume command.
+  Never mark unselected concerns `skipped`.
 
 `--run <run-directory>` is the explicit resume form. Require it to name the
 timestamped directory containing `run.json`, normalize its recorded target, and
@@ -271,9 +274,10 @@ is already terminal requires a new run; do not overwrite history.
 4. On resume, change any stale `in_progress` or `error` state to `pending`;
    clear that entry's `startedAt`, `completedAt`, `report`, and `error`; then
    update the run's `updatedAt`.
-5. Apply the invocation selector to effective pending state: `next`/omitted
-   chooses the first in frozen order, a slug chooses only that entry, and `all`
-   walks pending entries in frozen order subject to isolation. Preserve
+5. Apply the invocation selector to effective pending state: `next` chooses
+   the first in frozen order, omitted behaves as `all`, a slug chooses only
+   that entry, and `all` walks pending entries in frozen order subject to
+   isolation. Preserve
    `pass`, `fail`, and `skipped`; rerunning one requires a new run.
 6. If the concern set, profiles, target, diff base, resolved diff-base commit,
    starting commit, worktree fingerprint, or plan fingerprint changed, create a
