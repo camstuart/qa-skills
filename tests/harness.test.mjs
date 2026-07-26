@@ -16,20 +16,22 @@ import test from "node:test";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const modes = [
-  ["qa-init", "init", ""],
+  ["qa-init", "init", "init", ""],
   [
-    "qa-report",
-    "report",
+    "qa-review-code",
+    "review-code",
+    "review-code",
     "<directory> [concern|next|all] [--profile <names>] [--diff <base>] [--run <run-directory>]",
   ],
   [
-    "qa-review",
-    "review",
+    "qa-review-plan",
+    "review-plan",
+    "review-plan",
     "<plan-file> [concern|next|all] [--profile <names>] [--run <run-directory>]",
   ],
-  ["qa-resolve", "resolve", "<run-directory>"],
-  ["qa-create-concern", "create-concern", "[topic]"],
-  ["qa-status", "status", "[run-directory]"],
+  ["qa-fix", "fix", "fix", "<run-directory>"],
+  ["qa-create-concern", "create-concern", "create-concern", "[topic]"],
+  ["qa-status", "status", "status", "[run-directory]"],
 ];
 
 function read(relativePath) {
@@ -58,10 +60,16 @@ function escapeRegExp(value) {
 }
 
 test("Claude and Pi expose six thin QA commands with exact mode forwarding", () => {
-  for (const [command, mode, hint] of modes) {
-    assertCommand(join("commands", `${command}.md`), mode, hint);
-    assertCommand(join("prompts", `${command}.md`), mode, hint);
+  for (const [piName, claudeName, mode, hint] of modes) {
+    assertCommand(join("commands", `${claudeName}.md`), mode, hint);
+    assertCommand(join("prompts", `${piName}.md`), mode, hint);
+    const claude = read(join("commands", `${claudeName}.md`));
+    const pi = read(join("prompts", `${piName}.md`));
+    assert.match(claude, new RegExp(`sibling.*prompts/${piName}\\.md`));
+    assert.match(pi, new RegExp(`sibling.*commands/${claudeName}\\.md`));
   }
+  assert.equal(existsSync(join(root, "commands", "qa-init.md")), false);
+  assert.equal(existsSync(join(root, "prompts", "qa-report.md")), false);
 });
 
 test("plugin and Pi manifests discover all packaged adapters", () => {
@@ -102,7 +110,7 @@ test("npm package dry-run contains every harness surface", () => {
   assert.equal(result.status, 0, result.stderr);
   const files = new Set(JSON.parse(result.stdout)[0].files.map(({ path }) => path));
   for (const required of [
-    "commands/qa-init.md",
+    "commands/init.md",
     "hooks/hooks.json",
     "adapters/claude-code-stop-hook.sh",
     "prompts/qa-init.md",
