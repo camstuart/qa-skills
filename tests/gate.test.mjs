@@ -18,6 +18,8 @@ import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
+// Byte-level identity algorithms verified here are specified in docs/SPEC.md.
+
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const fixtureRoot = join(packageRoot, "tests", "fixtures");
 const gateScript = join(packageRoot, "scripts", "gate.sh");

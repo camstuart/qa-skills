@@ -8,6 +8,7 @@ const MAX_NUDGES = 2;
 export default function qaGate(pi: ExtensionAPI) {
   let nudges = 0;
   let lastFingerprint: string | null = null;
+  let lastStatus: number | null = null;
 
   pi.on("agent_settled", async (_event, ctx) => {
     const gate = join(ctx.cwd, "qa", "gate.sh");
@@ -20,13 +21,14 @@ export default function qaGate(pi: ExtensionAPI) {
       encoding: "utf8",
     });
     const fingerprint = probe.status === 0 ? probe.stdout.trim() : null;
-    if (fingerprint !== null && fingerprint === lastFingerprint) return;
+    if (fingerprint !== null && fingerprint === lastFingerprint && lastStatus === 0) return;
 
     const result = spawnSync("bash", [gate, "code"], {
       cwd: ctx.cwd,
       encoding: "utf8",
     });
     lastFingerprint = fingerprint;
+    lastStatus = result.status;
     const detail =
       result.stderr.trim() ||
       result.stdout.trim() ||

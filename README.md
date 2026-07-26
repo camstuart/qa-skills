@@ -115,8 +115,9 @@ Running `qa-init` activates the packaged checks for that project by creating
 
 - Claude Code's Stop hook blocks completion while code QA is actionable and
   feeds the gate's recovery message back to the agent.
-- Pi re-checks only when the project fingerprint changes and sends at most
-  two consecutive follow-up reminders, resetting when the gate becomes green.
+- Pi re-checks every stop while the gate is red (at most two consecutive
+  follow-up reminders), resets when the gate becomes green, and then
+  re-checks only when the project fingerprint changes.
 
 The hooks enforce only the `code` phase. Plan-phase gating
 (`./qa/gate.sh plan` or `all`) is for manual use or CI: a plan run freezes the

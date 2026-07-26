@@ -156,6 +156,12 @@ test("QA skill router defines isolation and safe concern templates", () => {
     assert.match(template, /^exclude: \[\]$/m);
     assert.doesNotMatch(template, /^exclude: \["\*\*\/\*\.test\.\*"\]$/m);
   }
+
+  const contracts = read("skills/qa/references/contracts.md");
+  assert.match(contracts, /When omitted, use `all`/);
+  const fix = read("skills/qa/references/fix.md");
+  assert.match(fix, /offer — with one explicit user\s+confirmation, never automatically/);
+  assert.match(fix, /Verification is always a new full run/);
 });
 
 test("README documents activation and exact provider command spelling", () => {
@@ -218,7 +224,7 @@ test("Claude Stop hook is loop-safe and no-ops before qa-init", (t) => {
 test("Claude Stop hook preserves green, red, and configuration gate results", (t) => {
   for (const [status, stderr] of [
     [0, ""],
-    [2, "run qa-report src next\n"],
+    [2, "run qa-review-code src next\n"],
     [3, "QA gate configuration error\n"],
   ]) {
     const project = mkdtempSync(join(tmpdir(), `qa-hook-${status}-`));
@@ -339,7 +345,8 @@ test("Pi extension gates only on change and separates actionable failures", () =
   assert.match(source, /join\(ctx\.cwd,\s*"qa",\s*"gate\.sh"\)/);
   assert.match(source, /existsSync\(gate\)/);
   assert.match(source, /\[gate, "fingerprint", "\."\]/);
-  assert.match(source, /fingerprint !== null && fingerprint === lastFingerprint/);
+  assert.match(source, /fingerprint !== null && fingerprint === lastFingerprint && lastStatus === 0/);
+  assert.match(source, /lastStatus = result\.status/);
   assert.match(source, /\[gate, "code"\]/);
   assert.match(source, /status === 0/);
   assert.match(source, /status === 2/);
