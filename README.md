@@ -6,8 +6,9 @@ the agent judging the verdict.
 
 Works with:
 
-- Claude Code (plugin commands are namespaced, for example `/qa:qa-report`)
-- Pi (prompt commands are `/qa-report`, `/qa-review`, and so on)
+- Claude Code (plugin commands are namespaced without the `qa-` prefix, for
+  example `/qa:review-code`)
+- Pi (prompt commands are `/qa-review-code`, `/qa-review-plan`, and so on)
 
 Requires Node.js 18 or newer. Git is optional except for diff-scoped reviews.
 Installing the package is inert until `qa-init` creates a project gate.
@@ -46,7 +47,7 @@ Start Claude with the plugin for this session:
 claude --plugin-dir /absolute/path/to/qa-skills
 ```
 
-Confirm `/qa:qa-init` appears in the slash-command menu. A marketplace install,
+Confirm `/qa:init` appears in the slash-command menu. A marketplace install,
 if your team publishes one, is persistent; `--plugin-dir` is session-only.
 
 ### Pi
@@ -62,43 +63,46 @@ Restart Pi and confirm `/qa-init` appears. The first command installs globally;
 
 ## Quick start
 
-Examples use Pi command spelling. In Claude Code, replace `/qa-…` with
-`/qa:qa-…` (for example `/qa-report` becomes `/qa:qa-report`). `qa-init` asks
-you to approve profiles and starter concerns, then activates the Stop gate.
+Examples use Pi command spelling. In Claude Code, drop the `qa-` prefix and
+use the plugin namespace (`/qa-review-code` becomes `/qa:review-code`).
+`qa-init` asks you to approve profiles and starter concerns, then activates
+the Stop gate.
 
 1. In the target repo: `/qa-init`
 2. Review the generated `qa/profiles.json` and `qa/concerns/*.md`
-3. Review the whole current change set:
+3. Review the whole current change set — one report per concern, each in a
+   fresh context:
 
 ```text
-/qa-report .
+/qa-review-code .
 ```
 
-4. If the command completes one concern, run `/qa-status` and paste its exact
-   resume command. Repeat until the run completes.
-5. Fix failures with `/qa-resolve qa/reports/code/<DATETIME>`, then start a new
-   `/qa-report .` to verify the fixes.
+4. If the run is interrupted, the command hands back the exact resume
+   command (also available from `/qa-status`); run it until the run
+   completes.
+5. Fix failures with `/qa-fix qa/reports/code/<DATETIME>`; when the last
+   failure is fixed it offers the verification run (always a new full run).
 
 Selectors:
 
 | Selector | Meaning |
 |---|---|
-| omitted or `next` | Review the next pending concern |
+| omitted or `all` | Review every pending concern, using fresh isolated contexts when available |
+| `next` | Review only the next pending concern |
 | `<concern>` | Review one named pending concern |
-| `all` | Review all pending concerns using fresh isolated contexts when available |
 
 Focused and diff-scoped reviews are also available:
 
 ```text
-/qa-report apps/web --profile web
-/qa-report . --diff main --profile web,workers
+/qa-review-code apps/web --profile web
+/qa-review-code . --diff main --profile web,workers
 ```
 
 A focused run is rejected when uncommitted files exist outside its target; use
 `.` or isolate the unrelated work. Review a plan before implementation with:
 
 ```text
-/qa-review openspec/changes/add-button/design.md --profile ui
+/qa-review-plan openspec/changes/add-button/design.md --profile ui
 ```
 
 For a concrete one-concern → resume → resolve walkthrough, see
@@ -111,24 +115,22 @@ Running `qa-init` activates the packaged checks for that project by creating
 
 - Claude Code's Stop hook blocks completion while code QA is actionable and
   feeds the gate's recovery message back to the agent.
-- Pi sends at most two consecutive follow-up reminders, keeps checking after
-  that cap, and resets the reminder count when the gate becomes green.
+- Pi re-checks only when the project fingerprint changes and sends at most
+  two consecutive follow-up reminders, resetting when the gate becomes green.
 
 The hooks enforce only the `code` phase. Plan-phase gating
 (`./qa/gate.sh plan` or `all`) is for manual use or CI: a plan run freezes the
 whole repository's state and goes stale on any change, so it is not suitable
 for a stop-time check while implementation is underway.
 
-The gate is a project-level invariant, not a per-session check: once active it
-expects a fresh, green code run whenever the agent stops — including sessions
-that changed nothing. Every run fingerprints the project root, so changes
-outside a focused target make it stale. If that is too strict for a repo,
-deactivate it.
-
-To deactivate, delete `qa/gate.sh` and `qa/gate.mjs` (or the whole `qa/`
-directory to also remove concerns and reports). Without `qa/gate.sh` the
-installed package is inert again; concerns and reports are plain files you can
-keep committed.
+The gate is a project-level invariant with a session-aware valve: a
+SessionStart hook records the project fingerprint, and the Stop hook skips
+the gate when a session that changed nothing stops. Any session that changed
+the project owes a fresh, green code run before it stops. Every run
+fingerprints the project root, so changes outside a focused target make it
+stale. This is deliberately strict; if it is too strict for a repo,
+deactivate it: delete `qa/gate.sh` and `qa/gate.mjs` (or the whole `qa/`
+directory). Without `qa/gate.sh` the installed package is inert again.
 
 ## Monorepo scoping
 
@@ -195,16 +197,16 @@ A single-package repo can use `"profiles": {}` and mark every concern
 Examples for a web + mobile + workers monorepo:
 
 ```text
-/qa-report apps/web
+/qa-review-code apps/web
 # → profiles: [web] (+ always concerns)
 
-/qa-report workers
+/qa-review-code workers
 # → profiles: [workers] (+ always concerns)
 
-/qa-report packages/ui --profile ui
+/qa-review-code packages/ui --profile ui
 # → UI concerns + always; not workers
 
-/qa-review path/to/design.md --profile workers
+/qa-review-plan path/to/design.md --profile workers
 # → workers + always plan concerns only
 ```
 
@@ -226,14 +228,14 @@ qa/
 | Command | Purpose |
 |---|---|
 | `qa-init` | Scan the repo, write profiles and starter concerns, install the gate |
-| `qa-report <dir>` | Code review for selected concerns |
-| `qa-review <plan>` | Plan/design review for selected concerns |
+| `qa-review-code <dir>` | Code review for selected concerns |
+| `qa-review-plan <plan>` | Plan/design review for selected concerns |
 | `qa-status [run]` | Show progress, freshness, and the exact resume command |
-| `qa-resolve <run>` | Fix FAIL findings one concern at a time |
+| `qa-fix <run>` | Fix FAIL findings one concern at a time |
 | `qa-create-concern` | Author a new concern with proven detection |
 
-Claude Code invokes these as `/qa:qa-report`, `/qa:qa-review`, and so on.
-Pi uses the same names without a plugin namespace: `/qa-report`.
+Claude Code invokes these as `/qa:review-code`, `/qa:review-plan`, `/qa:fix`,
+and so on. Pi uses `/qa-review-code`, `/qa-review-plan`, `/qa-fix`.
 
 ## Gate
 
@@ -278,5 +280,5 @@ file is written. New concerns default to the minimal template
 outcome contracts (`templates/concern-example.md`). Calibrate with:
 
 ```text
-/qa-report workers durable-objects --profile workers
+/qa-review-code workers durable-objects --profile workers
 ```

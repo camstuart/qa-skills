@@ -22,7 +22,7 @@ freezes selected concern slugs with the ascending JavaScript code-unit
 comparator `a < b ? -1 : a > b ? 1 : 0`, even when a named selector is
 supplied. Unselected paradigm-specific concerns are omitted.
 
-Selector behavior matches report mode: `next` processes the first effective
+Selector behavior matches review-code mode: `next` processes the first effective
 pending concern (an omitted selector behaves as `all`), a slug processes only
 that pending concern, and `all` requests all pending concerns in frozen order.
 The selector never changes

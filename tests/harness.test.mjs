@@ -162,9 +162,11 @@ test("README documents activation and exact provider command spelling", () => {
   const readme = read("README.md");
   assert.match(readme, /Installing the package is inert until `qa-init`/);
   assert.match(readme, /Claude Code's\s+Stop hook blocks completion/);
-  assert.match(readme, /Pi sends at most two/);
-  assert.match(readme, /\/qa:qa-report/);
-  assert.match(readme, /\/qa-report/);
+  assert.match(readme, /session that changed nothing|changed the project/);
+  assert.match(readme, /delete `qa\/gate\.sh`/);
+  assert.match(readme, /\/qa:review-code/);
+  assert.match(readme, /\/qa-review-code/);
+  assert.doesNotMatch(readme, /qa-report|qa-resolve|\/qa:qa-/);
   assert.match(readme, /failure-threshold/);
 });
 
