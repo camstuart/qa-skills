@@ -1,0 +1,15 @@
+{
+  "description": "Run the project QA gate when Claude Code stops",
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/adapters/claude-code-stop-hook.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}

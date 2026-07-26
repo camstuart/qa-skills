@@ -1,0 +1,37 @@
+{
+  "name": "qa-skills",
+  "version": "0.2.0",
+  "description": "Project-specific, concern-by-concern QA workflows for Claude Code and Pi.",
+  "keywords": [
+    "pi-package",
+    "claude-code-plugin",
+    "qa",
+    "agent-skill"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    ".claude-plugin",
+    "commands",
+    "hooks",
+    "adapters",
+    "prompts",
+    "extensions",
+    "scripts",
+    "skills",
+    "templates"
+  ],
+  "pi": {
+    "skills": ["./skills"],
+    "prompts": ["./prompts"],
+    "extensions": ["./extensions"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "^0.80.0"
+  }
+}

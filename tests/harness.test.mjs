@@ -1,0 +1,273 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import test from "node:test";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const modes = [
+  ["qa-init", "init", ""],
+  [
+    "qa-report",
+    "report",
+    "<directory> [concern|next|all] [--profile <names>] [--diff <base>] [--run <run-directory>]",
+  ],
+  [
+    "qa-review",
+    "review",
+    "<plan-file> [concern|next|all] [--profile <names>] [--run <run-directory>]",
+  ],
+  ["qa-resolve", "resolve", "<run-directory>"],
+  ["qa-create-concern", "create-concern", "[topic]"],
+  ["qa-status", "status", "[run-directory]"],
+];
+
+function read(relativePath) {
+  return readFileSync(join(root, relativePath), "utf8");
+}
+
+function assertCommand(relativePath, mode, argumentHint) {
+  const source = read(relativePath);
+  assert.match(source, /^---\n(?:.+\n)+---\n/);
+  assert.match(source, /^description: .+$/m);
+  if (argumentHint) {
+    assert.match(
+      source,
+      new RegExp(`^argument-hint: ${escapeRegExp(JSON.stringify(argumentHint))}$`, "m"),
+    );
+  } else {
+    assert.doesNotMatch(source, /^argument-hint:/m);
+  }
+  assert.match(source, new RegExp(`packaged qa skill[^\\n]*\\b${escapeRegExp(mode)}\\b`, "i"));
+  assert.match(source, /\$ARGUMENTS/);
+  assert.doesNotMatch(source, /## (?:Discover|Install|Review|Isolation|Resolve)/);
+}
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+test("Claude and Pi expose six thin QA commands with exact mode forwarding", () => {
+  for (const [command, mode, hint] of modes) {
+    assertCommand(join("commands", `${command}.md`), mode, hint);
+    assertCommand(join("prompts", `${command}.md`), mode, hint);
+  }
+});
+
+test("plugin and Pi manifests discover all packaged adapters", () => {
+  const plugin = JSON.parse(read(".claude-plugin/plugin.json"));
+  assert.equal(plugin.name, "qa");
+
+  const pkg = JSON.parse(read("package.json"));
+  for (const path of [
+    ".claude-plugin",
+    "commands",
+    "hooks",
+    "adapters",
+    "prompts",
+    "extensions",
+    "scripts",
+    "skills",
+    "templates",
+  ]) {
+    assert.ok(pkg.files.includes(path), `package files must include ${path}`);
+  }
+  assert.deepEqual(pkg.pi.skills, ["./skills"]);
+  assert.deepEqual(pkg.pi.prompts, ["./prompts"]);
+  assert.deepEqual(pkg.pi.extensions, ["./extensions"]);
+  assert.equal(pkg.engines.node, ">=18");
+  assert.match(
+    pkg.peerDependencies?.["@earendil-works/pi-coding-agent"] ?? "",
+    /^\^0\.80\./,
+  );
+  assert.equal(existsSync(join(root, "adapters", "pi-qa-gate.ts")), false);
+  assert.equal(existsSync(join(root, "adapters", "claude-code-hooks.json")), false);
+});
+
+test("npm package dry-run contains every harness surface", () => {
+  const result = spawnSync("npm", ["pack", "--dry-run", "--json"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const files = new Set(JSON.parse(result.stdout)[0].files.map(({ path }) => path));
+  for (const required of [
+    "commands/qa-init.md",
+    "hooks/hooks.json",
+    "adapters/claude-code-stop-hook.sh",
+    "prompts/qa-init.md",
+    "extensions/qa-gate.ts",
+    "scripts/gate.sh",
+    "skills/qa/SKILL.md",
+    "skills/qa/references/example-run.md",
+    "skills/qa/references/pressure-scenarios.md",
+    "skills/qa/references/tool-outcomes.md",
+    "templates/concern-example.md",
+    "templates/concern-minimal.md",
+  ]) {
+    assert.ok(files.has(required), `packed files must include ${required}`);
+  }
+});
+
+test("QA skill router defines isolation and safe concern templates", () => {
+  const skill = read("skills/qa/SKILL.md");
+  assert.match(skill, /## Use another workflow when/);
+  assert.match(skill, /## Isolation contract/);
+  assert.match(skill, /## Common mistakes/);
+  assert.match(skill, /concern-minimal\.md/);
+  assert.match(skill, /references\/example-run\.md/);
+  assert.match(skill, /qa\/gate\.sh run-create/);
+  assert.doesNotMatch(skill, /ascending JavaScript code-unit comparator/);
+
+  const create = read("skills/qa/references/create-concern.md");
+  assert.match(create, /Choose a template tier/);
+  assert.match(create, /concern-minimal\.md/);
+  assert.match(create, /Default to \*\*minimal\*\*/);
+
+  assert.ok(existsSync(join(root, "templates", "concern-minimal.md")));
+  assert.ok(existsSync(join(root, "skills", "qa", "references", "example-run.md")));
+
+  const pressure = read("skills/qa/references/pressure-scenarios.md");
+  assert.match(pressure, /batching PASS.*identity drift PASS.*tool exit/s);
+  assert.match(pressure, /model, date, and all three verdicts/i);
+
+  for (const template of [
+    read("templates/concern-minimal.md"),
+    read("templates/concern-example.md"),
+  ]) {
+    assert.match(template, /^exclude: \[\]$/m);
+    assert.doesNotMatch(template, /^exclude: \["\*\*\/\*\.test\.\*"\]$/m);
+  }
+});
+
+test("README documents activation and exact provider command spelling", () => {
+  const readme = read("README.md");
+  assert.match(readme, /Installing the package is inert until `qa-init`/);
+  assert.match(readme, /Claude Code's\s+Stop hook blocks completion/);
+  assert.match(readme, /Pi sends at most two/);
+  assert.match(readme, /\/qa:qa-report/);
+  assert.match(readme, /\/qa-report/);
+  assert.match(readme, /failure-threshold/);
+});
+
+function runClaudeHook(t, { input, project, gateStatus = 0, gateStderr = "" }) {
+  const env = { ...process.env };
+  if (project !== undefined) {
+    env.CLAUDE_PROJECT_DIR = project;
+    if (gateStatus !== null) {
+      mkdirSync(join(project, "qa"), { recursive: true });
+      const gate = join(project, "qa", "gate.sh");
+      writeFileSync(
+        gate,
+        `#!/bin/bash\ncat >&2 <<'EOF'\n${gateStderr}EOF\nexit ${gateStatus}\n`,
+      );
+      chmodSync(gate, 0o755);
+    }
+  } else {
+    delete env.CLAUDE_PROJECT_DIR;
+  }
+  const result = spawnSync(
+    "/bin/bash",
+    [join(root, "adapters", "claude-code-stop-hook.sh")],
+    { encoding: "utf8", env, input },
+  );
+  assert.equal(result.signal, null, result.error?.message);
+  return result;
+}
+
+test("Claude Stop hook is loop-safe and no-ops before qa-init", (t) => {
+  const active = runClaudeHook(t, {
+    input: '{ "stop_hook_active": true }\n',
+    project: undefined,
+  });
+  assert.equal(active.status, 0, active.stderr);
+
+  const project = mkdtempSync(join(tmpdir(), "qa-hook-missing-"));
+  t.after(() => rmSync(project, { recursive: true, force: true }));
+  const missing = runClaudeHook(t, {
+    input: '{"stop_hook_active":false}\n',
+    project,
+    gateStatus: null,
+  });
+  assert.equal(missing.status, 0, missing.stderr);
+});
+
+test("Claude Stop hook preserves green, red, and configuration gate results", (t) => {
+  for (const [status, stderr] of [
+    [0, ""],
+    [2, "run qa-report src next\n"],
+    [3, "QA gate configuration error\n"],
+  ]) {
+    const project = mkdtempSync(join(tmpdir(), `qa-hook-${status}-`));
+    t.after(() => rmSync(project, { recursive: true, force: true }));
+    const result = runClaudeHook(t, {
+      input: '{"stop_hook_active":false}\n',
+      project,
+      gateStatus: status,
+      gateStderr: stderr,
+    });
+    assert.equal(result.status, status);
+    assert.equal(result.stderr, stderr);
+  }
+});
+
+test("Claude Stop hook fails clearly for malformed input or missing project env", () => {
+  const malformed = runClaudeHook(null, {
+    input: "not json\n",
+    project: undefined,
+  });
+  assert.notEqual(malformed.status, 0);
+  assert.match(malformed.stderr, /hook input|json|configuration/i);
+
+  const missingEnv = runClaudeHook(null, {
+    input: '{"stop_hook_active":false}\n',
+    project: undefined,
+  });
+  assert.notEqual(missingEnv.status, 0);
+  assert.match(missingEnv.stderr, /CLAUDE_PROJECT_DIR|configuration/i);
+});
+
+test("Claude hook manifest invokes the bundled adapter through plugin root", () => {
+  const hooks = JSON.parse(read("hooks/hooks.json"));
+  const stop = hooks.hooks.Stop[0].hooks[0];
+  assert.equal(stop.type, "command");
+  assert.match(stop.command, /\$\{CLAUDE_PLUGIN_ROOT\}\/adapters\/claude-code-stop-hook\.sh/);
+
+  const adapter = read("adapters/claude-code-stop-hook.sh");
+  assert.match(adapter, /exec bash qa\/gate\.sh code$/m);
+});
+
+test("Pi extension uses current lifecycle and separates actionable failures", () => {
+  const source = read("extensions/qa-gate.ts");
+  assert.match(
+    source,
+    /import type \{ ExtensionAPI \} from "@earendil-works\/pi-coding-agent"/,
+  );
+  assert.doesNotMatch(source, /@mariozechner|VERIFY/);
+  assert.match(source, /pi\.on\("agent_settled"/);
+  assert.match(source, /join\(ctx\.cwd,\s*"qa",\s*"gate\.sh"\)/);
+  assert.match(source, /existsSync\(gate\)/);
+  assert.match(source, /status === 0/);
+  assert.match(source, /status === 2/);
+  assert.match(source, /MAX_NUDGES\s*=\s*2/);
+  assert.match(source, /nudges\s*>=\s*MAX_NUDGES/);
+  assert.match(source, /if \(result\.status === 0\) \{\s*nudges = 0;\s*return;\s*\}/);
+  assert.ok(
+    source.indexOf("spawnSync") < source.indexOf("nudges >= MAX_NUDGES"),
+    "the gate must still run after the reminder cap",
+  );
+  assert.match(source, /qa-report/);
+  assert.match(source, /\[gate, "code"\]/);
+  assert.match(source, /deliverAs:\s*"followUp"/);
+  assert.match(source, /ctx\.ui\.notify\(\s*`[\s\S]*?`,\s*"error",?\s*\)/);
+});

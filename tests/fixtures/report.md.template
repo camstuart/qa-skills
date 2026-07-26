@@ -1,0 +1,30 @@
+---
+schema-version: 2
+run: {{RUN_PATH}}
+phase: {{PHASE}}
+target: {{TARGET}}
+concern: {{CONCERN}}
+starting-commit: {{STARTING_COMMIT}}
+worktree-fingerprint: {{WORKTREE_FINGERPRINT}}
+plan-fingerprint: {{PLAN_FINGERPRINT}}
+concern-fingerprint: {{CONCERN_FINGERPRINT}}
+diff-base: {{DIFF_BASE}}
+diff-base-commit: {{DIFF_BASE_COMMIT}}
+started-at: {{CREATED_AT}}
+completed-at: {{COMPLETED_AT}}
+verdict: PASS
+findings: 0
+high: 0
+medium: 0
+low: 0
+tools: ["fixture-check@1"]
+---
+
+# QA report: {{CONCERN}} ({{PHASE}})
+
+## Findings
+None.
+
+## Notes
+Fixture report.
+{{PLAN_CONSTRAINTS}}

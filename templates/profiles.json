@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "workers": {
+      "paths": ["workers/**"]
+    },
+    "web": {
+      "paths": ["apps/web/**", "packages/ui/**"]
+    },
+    "mobile": {
+      "paths": ["apps/mobile/**", "packages/ui/**"]
+    },
+    "ui": {
+      "paths": ["apps/web/**", "apps/mobile/**", "packages/ui/**"]
+    }
+  }
+}

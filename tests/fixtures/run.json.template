@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 2,
+  "phase": "{{PHASE}}",
+  "target": "{{TARGET}}",
+  "profiles": {{PROFILES_JSON}},
+  "concerns": ["boundaries", "reuse"],
+  "diffBase": {{DIFF_BASE_JSON}},
+  "diffBaseCommit": {{DIFF_BASE_COMMIT_JSON}},
+  "startingCommit": "{{STARTING_COMMIT}}",
+  "worktreeFingerprint": {{WORKTREE_FINGERPRINT_JSON}},
+  "planFingerprint": {{PLAN_FINGERPRINT_JSON}},
+  "concernFingerprint": "{{CONCERN_FINGERPRINT}}",
+  "timestamps": {
+    "createdAt": "{{CREATED_AT}}",
+    "startedAt": "{{CREATED_AT}}",
+    "updatedAt": "{{COMPLETED_AT}}",
+    "completedAt": "{{COMPLETED_AT}}"
+  },
+  "status": "completed",
+  "perConcern": {
+    "boundaries": {
+      "state": "pass",
+      "startedAt": "{{CREATED_AT}}",
+      "completedAt": "{{COMPLETED_AT}}",
+      "report": "boundaries.md",
+      "error": null
+    },
+    "reuse": {
+      "state": "pass",
+      "startedAt": "{{CREATED_AT}}",
+      "completedAt": "{{COMPLETED_AT}}",
+      "report": "reuse.md",
+      "error": null
+    }
+  }
+}

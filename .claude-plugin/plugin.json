@@ -1,0 +1,5 @@
+{
+  "name": "qa",
+  "version": "0.2.0",
+  "description": "Project-specific, concern-by-concern QA workflows for Claude Code and Pi."
+}

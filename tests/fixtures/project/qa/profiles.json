@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "web": {
+      "paths": ["apps/web/**", "src/**"]
+    },
+    "workers": {
+      "paths": ["workers/**"]
+    }
+  }
+}
