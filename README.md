@@ -36,30 +36,37 @@ project files; this is correct but may be slower on very large trees.
 
 ## Install
 
-These instructions install from a local checkout of this package. Node.js 18+
-must already be available.
+Node.js 18+ must already be available. Both harnesses install directly from
+GitHub; a local checkout is only needed for development.
 
 ### Claude Code
 
-Start Claude with the plugin for this session:
+Persistent install from GitHub (the repo is its own single-plugin
+marketplace):
+
+```text
+/plugin marketplace add camstuart/qa-skills
+/plugin install qa@qa
+```
+
+Confirm `/qa:init` appears in the slash-command menu. For development on a
+local checkout, start a session-only instance instead:
 
 ```bash
 claude --plugin-dir /absolute/path/to/qa-skills
 ```
 
-Confirm `/qa:init` appears in the slash-command menu. A marketplace install,
-if your team publishes one, is persistent; `--plugin-dir` is session-only.
-
 ### Pi
 
 ```bash
-pi install /absolute/path/to/qa-skills
+pi install https://github.com/camstuart/qa-skills
 # or, for one project:
-pi install -l /absolute/path/to/qa-skills
+pi install -l https://github.com/camstuart/qa-skills
 ```
 
 Restart Pi and confirm `/qa-init` appears. The first command installs globally;
-`-l` installs only for the current project.
+`-l` installs only for the current project. A local checkout path
+(`pi install /absolute/path/to/qa-skills`) works the same way for development.
 
 ## Quick start
 

@@ -76,6 +76,13 @@ test("plugin and Pi manifests discover all packaged adapters", () => {
   const plugin = JSON.parse(read(".claude-plugin/plugin.json"));
   assert.equal(plugin.name, "qa");
 
+  const marketplace = JSON.parse(read(".claude-plugin/marketplace.json"));
+  assert.equal(marketplace.name, "qa");
+  assert.deepEqual(
+    marketplace.plugins.map(({ name, source }) => ({ name, source })),
+    [{ name: "qa", source: "." }],
+  );
+
   const pkg = JSON.parse(read("package.json"));
   for (const path of [
     ".claude-plugin",
@@ -110,6 +117,7 @@ test("npm package dry-run contains every harness surface", () => {
   assert.equal(result.status, 0, result.stderr);
   const files = new Set(JSON.parse(result.stdout)[0].files.map(({ path }) => path));
   for (const required of [
+    ".claude-plugin/marketplace.json",
     "commands/init.md",
     "hooks/hooks.json",
     "adapters/claude-code-stop-hook.sh",

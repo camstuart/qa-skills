@@ -1,0 +1,13 @@
+{
+  "name": "qa",
+  "owner": {
+    "name": "Cam Stuart"
+  },
+  "plugins": [
+    {
+      "name": "qa",
+      "source": ".",
+      "description": "Project-specific, concern-by-concern QA workflows for Claude Code and Pi."
+    }
+  ]
+}
